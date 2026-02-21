@@ -79,7 +79,95 @@ class PullRequest(BaseModel):
 * [ ] **Daily View:** A vertical list of Developers.
 * [ ] **Activity Cards:** Each card displays the Developer's name, their AI-generated summary for the last 24h, and a small expandable list of the raw PR links.
 
-## 5. Project Structure
+## 5. Getting Started
+
+### Prerequisites
+
+- **Python 3.13** — install via [python.org](https://www.python.org/downloads/) or your package manager
+- **uv** — install via `curl -LsSf https://astral.sh/uv/install.sh | sh` (see [uv docs](https://docs.astral.sh/uv/getting-started/installation/))
+
+### Setup
+
+```bash
+# Clone the repo
+git clone <your-repo-url>
+cd understandup
+
+# Install all dependencies (creates .venv automatically)
+uv sync
+```
+
+### Run the App
+
+```bash
+# Launch the desktop application
+uv run python main.py
+```
+
+The first launch will download the Flet desktop runtime (~50MB, one-time). A native window will open with the NavigationRail on the left — click through Dashboard, Developers, Repositories, and Settings.
+
+### Run with Hot Reload (Development)
+
+```bash
+# Auto-restarts on file changes — great for development
+uv run flet run main.py
+```
+
+### Run the Tests
+
+```bash
+# Quick run
+uv run pytest
+
+# Verbose output
+uv run pytest -v
+```
+
+### Run All Quality Checks
+
+Run the same checks that CI enforces on every push:
+
+```bash
+# Lint
+uv run ruff check .
+
+# Format check (fails if files need formatting)
+uv run ruff format --check .
+
+# Auto-format (fixes formatting in-place)
+uv run ruff format .
+
+# Type check
+uv run mypy understandup/
+
+# Tests
+uv run pytest -v
+```
+
+Or run them all in one shot:
+
+```bash
+uv run ruff check . && uv run ruff format --check . && uv run mypy understandup/ && uv run pytest -v
+```
+
+### Build a Desktop Binary (Optional)
+
+Flet can package the app into a standalone desktop binary:
+
+```bash
+# Build for macOS
+uv run flet build macos
+
+# Build for Linux
+uv run flet build linux
+
+# Build for Windows
+uv run flet build windows
+```
+
+The output will be in the `build/` directory (which is gitignored).
+
+## 6. Project Structure
 
 ```
 understandup/
@@ -108,22 +196,22 @@ understandup/
     └── test_crypto.py            # Encrypt/decrypt round-trip tests
 ```
 
-## 6. Development Commands
-
-All commands use `uv run` to execute within the managed virtual environment:
+## 7. Quick Reference
 
 | Command | Description |
 |---|---|
 | `uv sync` | Install all dependencies (runtime + dev) |
 | `uv run python main.py` | Launch the application |
+| `uv run flet run main.py` | Launch with hot reload (dev mode) |
 | `uv run ruff check .` | Lint the codebase |
 | `uv run ruff format .` | Auto-format the codebase |
 | `uv run ruff format --check .` | Check formatting (CI mode) |
 | `uv run mypy understandup/` | Run type checking |
 | `uv run pytest` | Run the test suite |
 | `uv run pytest -v` | Run tests with verbose output |
+| `uv run flet build macos` | Build macOS desktop binary |
 
-## 7. CI Pipeline
+## 8. CI Pipeline
 
 The GitHub Actions workflow (`.github/workflows/ci.yml`) runs on every push and PR to `master`/`main`:
 
