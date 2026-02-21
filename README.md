@@ -15,7 +15,10 @@
 * **ORM:** **Peewee**
 * **Database:** **SQLite** (local file: `understandup.db`)
 * **API Integration:** `PyGithub` (GitHub API wrapper)
-* **AI Integration:** `LiteLLM` — defaults to **Ollama** (local, no API key needed); also supports OpenAI
+* **AI Integration:** Three provider options:
+  * **Local (Built-in, default):** `llama-cpp-python` — runs a small quantized LLM in-process, no server or API key needed. Model (`Qwen2-0.5B-Instruct-GGUF`, ~400MB) downloaded on first use via `huggingface-hub` to `~/.understandup/models/`.
+  * **Ollama:** Local server — requires separate install but supports larger models.
+  * **OpenAI:** Cloud — requires API key.
 * **Scheduling:** `APScheduler` or a simple `asyncio` loop for background syncing.
 * **Package Manager:** `uv`
 * **Linting/Formatting:** `ruff`
@@ -56,12 +59,14 @@ class PullRequest(BaseModel):
 ### Phase 1: Configuration & Setup -- COMPLETE
 
 * [x] **Settings View:** A screen to input and encrypt the **GitHub Personal Access Token** and **AI API Key** (Fernet encryption via `understandup/crypto.py`).
+* [x] **AI Provider Selection:** Local (built-in, default), Ollama, and OpenAI with provider-specific UI (download button, help text).
+* [x] **Local LLM:** In-process inference via `llama-cpp-python` with automatic model download (`understandup/llm_local.py`).
 * [x] **Management Views:** Simple CRUD tables/forms to:
   * [x] Add/Remove **Repositories** (e.g., `facebook/react`).
   * [x] Add/Remove **Developers** and link them to their GitHub usernames.
 * [x] **Data Models:** Peewee ORM models with SQLite backend (`understandup/models.py`).
 * [x] **UI Scaffolding:** Flet app with NavigationRail (Dashboard, Developers, Repositories, Settings).
-* [x] **Quality Tooling:** Ruff linting/formatting, mypy type checking, pytest test suite.
+* [x] **Quality Tooling:** Ruff linting/formatting, mypy type checking, pytest test suite (30 tests).
 * [x] **CI Pipeline:** GitHub Actions workflow (`.github/workflows/ci.yml`).
 
 ### Phase 2: The Data Engine -- PENDING
@@ -97,9 +102,15 @@ cd understandup
 uv sync
 ```
 
-### Set Up Local AI (Ollama)
+### AI Setup
 
-UnderStandup defaults to **Ollama** for AI summarization — everything runs locally, no API keys or cloud accounts needed.
+UnderStandup defaults to **Local (Built-in)** AI — everything runs in-process on your machine. No server, no API keys, no cloud accounts needed.
+
+On first use, click **Download Model** in the Settings view. This downloads a small quantized model (~400MB) to `~/.understandup/models/`. After that, AI summarization works offline.
+
+#### Alternative: Ollama (for larger models)
+
+If you want to use bigger, more capable models, you can switch to Ollama in Settings:
 
 ```bash
 # Install Ollama
@@ -114,7 +125,9 @@ ollama pull mistral
 
 Other good models to try: `llama3.2`, `phi3`, `gemma2`. You can change the model in the Settings view inside the app.
 
-If you'd rather use **OpenAI**, switch the provider in Settings and enter your API key — no Ollama install needed.
+#### Alternative: OpenAI (cloud)
+
+If you'd rather use **OpenAI**, switch the provider in Settings and enter your API key — no local model download needed.
 
 ### Run the App
 
@@ -201,18 +214,20 @@ understandup/
 │   ├── __init__.py
 │   ├── models.py                 # Peewee models + DB init
 │   ├── crypto.py                 # Fernet encrypt/decrypt helpers
+│   ├── llm_local.py              # Local LLM download + in-process inference
 │   ├── app.py                    # Flet app shell + NavigationRail
 │   └── views/
 │       ├── __init__.py
 │       ├── dashboard_view.py     # Placeholder (Phase 2)
-│       ├── settings_view.py      # GitHub PAT + AI key forms
+│       ├── settings_view.py      # GitHub PAT + AI provider config
 │       ├── repositories_view.py  # CRUD for repos
 │       └── developers_view.py    # CRUD for developers
 └── tests/
     ├── __init__.py
     ├── conftest.py               # In-memory DB fixture
     ├── test_models.py            # Model CRUD + constraint tests
-    └── test_crypto.py            # Encrypt/decrypt round-trip tests
+    ├── test_crypto.py            # Encrypt/decrypt round-trip tests
+    └── test_llm_local.py         # Local LLM module tests
 ```
 
 ## 7. Quick Reference
