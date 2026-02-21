@@ -66,13 +66,14 @@ class PullRequest(BaseModel):
   * [x] Add/Remove **Developers** and link them to their GitHub usernames.
 * [x] **Data Models:** Peewee ORM models with SQLite backend (`understandup/models.py`).
 * [x] **UI Scaffolding:** Flet app with NavigationRail (Dashboard, Developers, Repositories, Settings).
-* [x] **Quality Tooling:** Ruff linting/formatting, mypy type checking, pytest test suite (30 tests).
+* [x] **Quality Tooling:** Ruff linting/formatting, mypy type checking, pytest test suite.
 * [x] **CI Pipeline:** GitHub Actions workflow (`.github/workflows/ci.yml`).
 
-### Phase 2: The Data Engine -- PENDING
+### Phase 2: The Data Engine -- COMPLETE
 
-* [ ] **Sync Logic:** A service that iterates through all tracked Repositories, finds PRs merged in the last `X` hours, and filters them by the GitHub usernames in the Developer table.
-* [ ] **Persistence:** Store new PRs in SQLite; avoid duplicates using `github_id`.
+* [x] **Sync Logic:** `understandup/sync.py` — iterates all tracked Repositories, fetches closed PRs from GitHub sorted by most recently updated, filters to merged PRs within the time window authored by tracked Developers. Early exit optimization stops API pagination once PRs are older than the cutoff.
+* [x] **Persistence:** New PRs are inserted into SQLite; duplicates are skipped via the `github_id` unique constraint. `Repository.last_synced_at` is updated after each successful sync.
+* [x] **Tests:** 23 new tests covering sync_repo, sync_all, deduplication, early exit, error handling, and mixed PR scenarios (53 total).
 
 ### Phase 3: AI Summarization -- PENDING
 
@@ -215,6 +216,7 @@ understandup/
 │   ├── models.py                 # Peewee models + DB init
 │   ├── crypto.py                 # Fernet encrypt/decrypt helpers
 │   ├── llm_local.py              # Local LLM download + in-process inference
+│   ├── sync.py                   # GitHub PR sync service (Phase 2)
 │   ├── app.py                    # Flet app shell + NavigationRail
 │   └── views/
 │       ├── __init__.py
@@ -227,7 +229,8 @@ understandup/
     ├── conftest.py               # In-memory DB fixture
     ├── test_models.py            # Model CRUD + constraint tests
     ├── test_crypto.py            # Encrypt/decrypt round-trip tests
-    └── test_llm_local.py         # Local LLM module tests
+    ├── test_llm_local.py         # Local LLM module tests
+    └── test_sync.py              # GitHub sync service tests
 ```
 
 ## 7. Quick Reference
