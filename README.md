@@ -15,7 +15,7 @@
 * **ORM:** **Peewee**
 * **Database:** **SQLite** (local file: `understandup.db`)
 * **API Integration:** `PyGithub` (GitHub API wrapper)
-* **AI Integration:** `LiteLLM` (to support both OpenAI and local Ollama/Mistral)
+* **AI Integration:** `LiteLLM` — defaults to **Ollama** (local, no API key needed); also supports OpenAI
 * **Scheduling:** `APScheduler` or a simple `asyncio` loop for background syncing.
 * **Package Manager:** `uv`
 * **Linting/Formatting:** `ruff`
@@ -96,6 +96,25 @@ cd understandup
 # Install all dependencies (creates .venv automatically)
 uv sync
 ```
+
+### Set Up Local AI (Ollama)
+
+UnderStandup defaults to **Ollama** for AI summarization — everything runs locally, no API keys or cloud accounts needed.
+
+```bash
+# Install Ollama
+brew install ollama
+
+# Start the Ollama server (runs in background on port 11434)
+ollama serve
+
+# Pull a model (in a separate terminal)
+ollama pull mistral
+```
+
+Other good models to try: `llama3.2`, `phi3`, `gemma2`. You can change the model in the Settings view inside the app.
+
+If you'd rather use **OpenAI**, switch the provider in Settings and enter your API key — no Ollama install needed.
 
 ### Run the App
 
