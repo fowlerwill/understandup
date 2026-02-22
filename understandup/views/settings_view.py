@@ -65,6 +65,55 @@ def build_settings_view(page: ft.Page) -> ft.Column:
         hint_text="ghp_xxxxxxxxxxxxxxxxxxxx",
     )
 
+    github_token_help = ft.Container(
+        content=ft.Column(
+            controls=[
+                ft.Text(
+                    "How to create a token:",
+                    size=13,
+                    weight=ft.FontWeight.W_500,
+                    color=ft.Colors.BLUE_200,
+                ),
+                ft.Text(
+                    "1. Go to github.com > Settings > Developer settings > "
+                    "Personal access tokens > Fine-grained tokens",
+                    size=12,
+                    color=ft.Colors.GREY_400,
+                ),
+                ft.Text(
+                    "2. Click 'Generate new token', name it 'UnderStandup', and set an expiration",
+                    size=12,
+                    color=ft.Colors.GREY_400,
+                ),
+                ft.Text(
+                    "3. Under 'Repository access', select the repos you "
+                    "want to track (or 'All repositories')",
+                    size=12,
+                    color=ft.Colors.GREY_400,
+                ),
+                ft.Text(
+                    "4. Under 'Permissions > Repository permissions', "
+                    "grant Pull requests: Read-only",
+                    size=12,
+                    color=ft.Colors.GREY_400,
+                ),
+                ft.Text(
+                    "5. Click 'Generate token' and paste it above",
+                    size=12,
+                    color=ft.Colors.GREY_400,
+                ),
+                ft.Text(
+                    "Only read access to pull requests is needed. No write permissions required.",
+                    size=12,
+                    italic=True,
+                    color=ft.Colors.GREY_500,
+                ),
+            ],
+            spacing=2,
+        ),
+        padding=ft.padding.only(left=8, bottom=8),
+    )
+
     saved_provider = _get_setting("ai_provider") or "local"
     saved_model = _get_setting("ai_model") or _DEFAULT_MODELS.get(saved_provider, "")
 
@@ -254,6 +303,7 @@ def build_settings_view(page: ft.Page) -> ft.Column:
             ft.Divider(),
             ft.Text("GitHub Configuration", size=18, weight=ft.FontWeight.W_500),
             github_token_field,
+            github_token_help,
             ft.Container(height=16),
             ft.Text("AI Configuration", size=18, weight=ft.FontWeight.W_500),
             ai_provider_dropdown,

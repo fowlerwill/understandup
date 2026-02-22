@@ -20,7 +20,7 @@ from understandup.sync import (
 )
 
 UTC = datetime.UTC
-NOW = datetime.datetime(2026, 2, 21, 12, 0, 0, tzinfo=UTC)
+NOW = datetime.datetime.now(tz=UTC)
 ONE_HOUR_AGO = NOW - datetime.timedelta(hours=1)
 TWO_DAYS_AGO = NOW - datetime.timedelta(days=2)
 
