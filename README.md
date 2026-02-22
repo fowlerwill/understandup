@@ -75,10 +75,12 @@ class PullRequest(BaseModel):
 * [x] **Persistence:** New PRs are inserted into SQLite; duplicates are skipped via the `github_id` unique constraint. `Repository.last_synced_at` is updated after each successful sync.
 * [x] **Tests:** 23 new tests covering sync_repo, sync_all, deduplication, early exit, error handling, and mixed PR scenarios (53 total).
 
-### Phase 3: AI Summarization -- PENDING
+### Phase 3: AI Summarization -- COMPLETE
 
-* [ ] **Summarizer:** For each developer with merged PRs, send a combined text of their PR titles and descriptions to an LLM.
-* [ ] **Prompt Strategy:** "Summarize the technical progress made by [Dev Name] in the following PRs into a concise 2-sentence update for a Product Manager."
+* [x] **Summarizer:** `understandup/summarizer.py` — for each developer with merged PRs, sends a combined text of their PR titles and descriptions to the configured LLM provider (Local, Ollama, or OpenAI). Routes completions through `llama-cpp-python` (local) or `litellm` (Ollama/OpenAI).
+* [x] **Prompt Strategy:** System + user message pattern: "Summarize the technical progress made by [Dev Name] in the following PRs into a concise 2-sentence update for a Product Manager."
+* [x] **Batch Processing:** `summarize_all()` finds all unsummarized PRs from the last 7 days, groups by developer, generates summaries, and stores them on each PR's `ai_summary` field.
+* [x] **Tests:** 20 new tests covering prompt construction, PR grouping, completion routing, error handling, and batch summarization (73 total).
 
 ### Phase 4: Main Dashboard (Flet UI) -- PENDING
 
@@ -217,10 +219,11 @@ understandup/
 │   ├── crypto.py                 # Fernet encrypt/decrypt helpers
 │   ├── llm_local.py              # Local LLM download + in-process inference
 │   ├── sync.py                   # GitHub PR sync service (Phase 2)
+│   ├── summarizer.py             # AI summarization service (Phase 3)
 │   ├── app.py                    # Flet app shell + NavigationRail
 │   └── views/
 │       ├── __init__.py
-│       ├── dashboard_view.py     # Placeholder (Phase 2)
+│       ├── dashboard_view.py     # Placeholder (Phase 4)
 │       ├── settings_view.py      # GitHub PAT + AI provider config
 │       ├── repositories_view.py  # CRUD for repos
 │       └── developers_view.py    # CRUD for developers
@@ -230,7 +233,8 @@ understandup/
     ├── test_models.py            # Model CRUD + constraint tests
     ├── test_crypto.py            # Encrypt/decrypt round-trip tests
     ├── test_llm_local.py         # Local LLM module tests
-    └── test_sync.py              # GitHub sync service tests
+    ├── test_sync.py              # GitHub sync service tests
+    └── test_summarizer.py        # AI summarization tests
 ```
 
 ## 7. Quick Reference
