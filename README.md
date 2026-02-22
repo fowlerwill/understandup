@@ -82,10 +82,13 @@ class PullRequest(BaseModel):
 * [x] **Batch Processing:** `summarize_all()` finds all unsummarized PRs from the last 7 days, groups by developer, generates summaries, and stores them on each PR's `ai_summary` field.
 * [x] **Tests:** 20 new tests covering prompt construction, PR grouping, completion routing, error handling, and batch summarization (73 total).
 
-### Phase 4: Main Dashboard (Flet UI) -- PENDING
+### Phase 4: Main Dashboard (Flet UI) -- COMPLETE
 
-* [ ] **Daily View:** A vertical list of Developers.
-* [ ] **Activity Cards:** Each card displays the Developer's name, their AI-generated summary for the last 24h, and a small expandable list of the raw PR links.
+* [x] **Daily View:** A vertical list of developers with recent merged PR activity (last 24 hours).
+* [x] **Activity Cards:** Each card displays the developer's name, their AI-generated summary, PR count, and a collapsible list of PR links.
+* [x] **Refresh Button:** Triggers sync (fetches new PRs from GitHub) followed by AI summarization, with status feedback in the UI. Runs in a background thread to keep the UI responsive.
+* [x] **Empty State:** Friendly placeholder when no recent activity exists, guiding users to configure repos/devs and click Refresh.
+* [x] **Tests:** 20 new dashboard tests covering data helpers, UI builders, and view construction (93 total).
 
 ## 5. Getting Started
 
@@ -223,7 +226,7 @@ understandup/
 │   ├── app.py                    # Flet app shell + NavigationRail
 │   └── views/
 │       ├── __init__.py
-│       ├── dashboard_view.py     # Placeholder (Phase 4)
+│       ├── dashboard_view.py     # Daily activity dashboard (Phase 4)
 │       ├── settings_view.py      # GitHub PAT + AI provider config
 │       ├── repositories_view.py  # CRUD for repos
 │       └── developers_view.py    # CRUD for developers
@@ -234,7 +237,8 @@ understandup/
     ├── test_crypto.py            # Encrypt/decrypt round-trip tests
     ├── test_llm_local.py         # Local LLM module tests
     ├── test_sync.py              # GitHub sync service tests
-    └── test_summarizer.py        # AI summarization tests
+    ├── test_summarizer.py        # AI summarization tests
+    └── test_dashboard.py         # Dashboard view tests
 ```
 
 ## 7. Quick Reference
