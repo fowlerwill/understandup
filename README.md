@@ -90,6 +90,15 @@ class PullRequest(BaseModel):
 * [x] **Empty State:** Friendly placeholder when no recent activity exists, guiding users to configure repos/devs and click Refresh.
 * [x] **Tests:** 20 new dashboard tests covering data helpers, UI builders, and view construction (93 total).
 
+### Phase 5: State Management & UX Polish -- COMPLETE
+
+* [x] **View Caching:** All 4 views are built once at startup and cached in `app.py`. Tab switches swap cached views instead of rebuilding from scratch, preserving in-flight state (e.g., model downloads, text input).
+* [x] **`on_activate` Hooks:** Dashboard, Developers, and Repositories views expose an `on_activate` callback that auto-refreshes data lists on tab switch. Settings has no hook to preserve exact UI state.
+* [x] **Dashboard Refresh UX:** Added `ProgressBar` (hidden by default) that appears during refresh. Refresh button disables during operation to prevent double-clicks. Multi-step status messages: "Syncing PRs..." -> per-repo results -> "Generating summaries..." -> per-developer progress ("Summarizing 1/3: Alice...") -> final done message.
+* [x] **`on_progress` Callback:** `summarize_all()` accepts an optional `on_progress: Callable[[str], None]` parameter for real-time per-developer progress updates during summarization.
+* [x] **Clickable PR Links:** PR titles are now `TextButton` controls that open the GitHub PR URL in the browser via `page.launch_url()`.
+* [x] **Tests:** 7 new tests (24 dashboard + 22 summarizer), bringing the total to 100.
+
 ## 5. Getting Started
 
 ### Prerequisites
@@ -223,7 +232,7 @@ understandup/
 │   ├── llm_local.py              # Local LLM download + in-process inference
 │   ├── sync.py                   # GitHub PR sync service (Phase 2)
 │   ├── summarizer.py             # AI summarization service (Phase 3)
-│   ├── app.py                    # Flet app shell + NavigationRail
+│   ├── app.py                    # Flet app shell + NavigationRail + view caching
 │   └── views/
 │       ├── __init__.py
 │       ├── dashboard_view.py     # Daily activity dashboard (Phase 4)

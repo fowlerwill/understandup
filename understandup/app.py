@@ -1,4 +1,10 @@
-"""Flet application shell with NavigationRail."""
+"""Flet application shell with NavigationRail.
+
+Views are built once and cached so that in-flight state (e.g. model
+downloads, refresh progress) is preserved across tab switches.  Each
+view can expose an ``on_activate`` callback that is invoked whenever
+the user navigates back to it — used to refresh DB-backed lists.
+"""
 
 from typing import Any
 
@@ -21,25 +27,33 @@ def main(page: ft.Page) -> None:
     # Initialize database
     init_db()
 
+    # Build each view once and cache it — preserves in-flight state
+    # (downloads, progress bars, text input) across tab switches.
+    views: dict[int, ft.Control] = {
+        0: build_dashboard_view(page),
+        1: build_developers_view(page),
+        2: build_repositories_view(page),
+        3: build_settings_view(page),
+    }
+
     # Content area that swaps based on navigation selection
     content_area = ft.Container(expand=True, padding=24)
 
-    def load_view(index: int) -> ft.Control:
-        """Return the view for the given navigation index."""
-        if index == 0:
-            return build_dashboard_view(page)
-        elif index == 1:
-            return build_developers_view(page)
-        elif index == 2:
-            return build_repositories_view(page)
-        elif index == 3:
-            return build_settings_view(page)
-        return build_dashboard_view(page)
+    def show_view(index: int) -> None:
+        """Show the cached view for *index* and fire its on_activate hook."""
+        view = views.get(index, views[0])
+        content_area.content = view
+
+        # If the view exposes an on_activate hook, call it so DB-backed
+        # lists can refresh without destroying the rest of the view state.
+        on_activate = getattr(view, "on_activate", None)
+        if callable(on_activate):
+            on_activate()
 
     def on_nav_change(e: Any) -> None:
         """Handle navigation rail selection change."""
         selected = e.control.selected_index
-        content_area.content = load_view(selected)
+        show_view(selected)
         page.update()
 
     nav_rail = ft.NavigationRail(
@@ -73,7 +87,7 @@ def main(page: ft.Page) -> None:
     )
 
     # Load initial view
-    content_area.content = load_view(0)
+    show_view(0)
 
     page.add(
         ft.Row(

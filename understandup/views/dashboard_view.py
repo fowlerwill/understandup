@@ -2,7 +2,8 @@
 
 Shows a vertical list of developer activity cards, each displaying the
 developer's name, their AI-generated summary, and an expandable list
-of the raw PR links.  A Refresh button triggers sync + summarize.
+of clickable PR links.  A Refresh button triggers sync + summarize
+with a progress bar and per-step status updates.
 """
 
 from __future__ import annotations
@@ -70,19 +71,27 @@ def _get_developer_cards_data() -> list[dict[str, Any]]:
 # ── UI builders ─────────────────────────────────────────────────────
 
 
-def _build_pr_link(pr: PullRequest) -> ft.Row:
-    """Build a single PR link row."""
+def _build_pr_link(pr: PullRequest, page: ft.Page) -> ft.Row:
+    """Build a single clickable PR link row that opens in the browser."""
+    url: str = pr.html_url
+
+    def open_pr(e: Any) -> None:
+        page.launch_url(url)
+
     return ft.Row(
         controls=[
             ft.Icon(ft.Icons.MERGE_TYPE, size=16, color=ft.Colors.PURPLE_300),
-            ft.Text(
-                pr.title,
-                size=13,
-                color=ft.Colors.BLUE_300,
-                max_lines=1,
-                overflow=ft.TextOverflow.ELLIPSIS,
+            ft.TextButton(
+                content=ft.Text(
+                    pr.title,
+                    size=13,
+                    color=ft.Colors.BLUE_300,
+                    max_lines=1,
+                    overflow=ft.TextOverflow.ELLIPSIS,
+                    tooltip=url,
+                ),
+                on_click=open_pr,
                 expand=True,
-                tooltip=pr.html_url,
             ),
         ],
         spacing=6,
@@ -96,7 +105,7 @@ def _build_activity_card(data: dict[str, Any], page: ft.Page) -> ft.Card:
     prs: list[PullRequest] = data["prs"]
 
     pr_links_column = ft.Column(
-        controls=[_build_pr_link(pr) for pr in prs],
+        controls=[_build_pr_link(pr, page) for pr in prs],
         spacing=4,
         visible=False,
     )
@@ -219,6 +228,12 @@ def build_dashboard_view(page: ft.Page) -> ft.Column:
     """Build the dashboard view with developer activity cards."""
     cards_column = ft.Column(spacing=12, expand=True, scroll=ft.ScrollMode.AUTO)
     status_text = ft.Text("", size=12)
+    progress_bar = ft.ProgressBar(visible=False)
+
+    refresh_button = ft.Button(
+        "Refresh",
+        icon=ft.Icons.REFRESH,
+    )
 
     def load_cards() -> None:
         """Load developer activity cards from the database."""
@@ -233,45 +248,66 @@ def build_dashboard_view(page: ft.Page) -> ft.Column:
 
         page.update()
 
+    def _set_status(text: str, color: str) -> None:
+        """Update the status text and trigger a page update."""
+        status_text.value = text
+        status_text.color = color
+        page.update()
+
     def on_refresh(e: Any) -> None:
         """Sync PRs from GitHub and generate AI summaries."""
         # Avoid circular imports — import here on user action
         from understandup.summarizer import summarize_all
         from understandup.sync import sync_all
 
-        status_text.value = "Syncing PRs from GitHub..."
-        status_text.color = ft.Colors.BLUE_400
-        page.update()
+        # Disable button and show progress bar
+        refresh_button.disabled = True
+        progress_bar.visible = True
+        _set_status("Syncing PRs from GitHub...", ft.Colors.BLUE_400)
 
         def do_refresh() -> None:
             try:
+                # Phase 1: Sync
                 sync_results = sync_all(lookback_hours=_LOOKBACK_HOURS)
                 total_created = sum(r.prs_created for r in sync_results)
+                total_repos = len(sync_results)
                 sync_errors = sum(len(r.errors) for r in sync_results)
 
-                status_text.value = (
-                    f"Synced {total_created} new PR{'s' if total_created != 1 else ''}. "
-                    "Generating summaries..."
+                _set_status(
+                    f"Synced {total_repos} repo{'s' if total_repos != 1 else ''} "
+                    f"— found {total_created} new PR{'s' if total_created != 1 else ''}. "
+                    "Generating summaries...",
+                    ft.Colors.BLUE_400,
                 )
-                status_text.color = ft.Colors.BLUE_400
-                page.update()
 
-                summarize_result = summarize_all(lookback_hours=_LOOKBACK_HOURS)
+                # Phase 2: Summarize with per-developer progress
+                def on_summarize_progress(msg: str) -> None:
+                    _set_status(msg, ft.Colors.BLUE_400)
 
+                summarize_result = summarize_all(
+                    lookback_hours=_LOOKBACK_HOURS,
+                    on_progress=on_summarize_progress,
+                )
+
+                # Phase 3: Done
                 parts: list[str] = []
-                parts.append(f"Synced {total_created} new PR{'s' if total_created != 1 else ''}")
+                parts.append(
+                    f"Synced {total_created} new PR{'s' if total_created != 1 else ''} "
+                    f"from {total_repos} repo{'s' if total_repos != 1 else ''}"
+                )
                 if summarize_result.total_summarized > 0:
+                    n_devs = len(summarize_result.summaries)
                     parts.append(
                         f"summarized {summarize_result.total_summarized} "
-                        f"PR{'s' if summarize_result.total_summarized != 1 else ''}"
+                        f"PR{'s' if summarize_result.total_summarized != 1 else ''} "
+                        f"for {n_devs} developer{'s' if n_devs != 1 else ''}"
                     )
                 error_count = sync_errors + summarize_result.total_errors
                 if error_count > 0:
                     parts.append(f"{error_count} error{'s' if error_count != 1 else ''}")
+                final_color = ft.Colors.GREEN_400 if error_count == 0 else ft.Colors.ORANGE_400
                 status_text.value = " · ".join(parts) + "."
-                status_text.color = (
-                    ft.Colors.GREEN_400 if error_count == 0 else ft.Colors.ORANGE_400
-                )
+                status_text.color = final_color
             except ValueError as exc:
                 # Missing GitHub token, etc.
                 status_text.value = str(exc)
@@ -280,22 +316,22 @@ def build_dashboard_view(page: ft.Page) -> ft.Column:
                 status_text.value = f"Refresh failed: {exc}"
                 status_text.color = ft.Colors.RED_400
                 logger.exception("Dashboard refresh failed")
+            finally:
+                progress_bar.visible = False
+                refresh_button.disabled = False
 
             load_cards()
 
         # Run sync+summarize in a background thread so the UI doesn't freeze
         threading.Thread(target=do_refresh, daemon=True).start()
 
-    refresh_button = ft.Button(
-        "Refresh",
-        icon=ft.Icons.REFRESH,
-        on_click=on_refresh,
-    )
+    refresh_button.on_click = on_refresh
 
     # Initial load
     load_cards()
 
-    return ft.Column(
+    # Attach on_activate hook so app.py can refresh cards on tab switch
+    view = ft.Column(
         controls=[
             ft.Row(
                 controls=[
@@ -306,9 +342,12 @@ def build_dashboard_view(page: ft.Page) -> ft.Column:
                 alignment=ft.MainAxisAlignment.SPACE_BETWEEN,
             ),
             status_text,
+            progress_bar,
             ft.Divider(),
             cards_column,
         ],
         expand=True,
         spacing=8,
     )
+    view.on_activate = load_cards  # type: ignore[attr-defined]
+    return view

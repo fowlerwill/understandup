@@ -9,6 +9,10 @@ from __future__ import annotations
 import datetime
 import logging
 from dataclasses import dataclass, field
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 from understandup.crypto import decrypt
 from understandup.models import Developer, PullRequest, Setting
@@ -218,12 +222,15 @@ def summarize_developer(
 def summarize_all(
     since: datetime.datetime | None = None,
     lookback_hours: int = 24,
+    on_progress: Callable[[str], None] | None = None,
 ) -> SummarizeResult:
     """Summarize all unsummarized PR activity grouped by developer.
 
     Args:
         since: Only include PRs merged after this time.
         lookback_hours: Hours to look back if since is not provided.
+        on_progress: Optional callback invoked with a status string
+                     before each developer is summarized.
 
     Returns:
         A SummarizeResult with per-developer summaries and totals.
@@ -231,8 +238,12 @@ def summarize_all(
     grouped = get_unsummarized_prs(since=since, lookback_hours=lookback_hours)
 
     result = SummarizeResult()
+    total_devs = len(grouped)
 
-    for developer, prs in grouped.items():
+    for idx, (developer, prs) in enumerate(grouped.items(), start=1):
+        if on_progress is not None:
+            on_progress(f"Summarizing {idx}/{total_devs}: {developer.display_name}...")
+
         result.total_prs += len(prs)
         dev_summary = summarize_developer(developer, prs)
         result.summaries.append(dev_summary)

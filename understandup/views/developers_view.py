@@ -67,7 +67,7 @@ def build_developers_view(page: ft.Page) -> ft.Column:
     # Initial load
     refresh_list()
 
-    return ft.Column(
+    view = ft.Column(
         controls=[
             ft.Text("Developers", size=28, weight=ft.FontWeight.BOLD),
             ft.Divider(),
@@ -81,6 +81,8 @@ def build_developers_view(page: ft.Page) -> ft.Column:
         spacing=8,
         expand=True,
     )
+    view.on_activate = refresh_list  # type: ignore[attr-defined]
+    return view
 
 
 def _build_dev_row(

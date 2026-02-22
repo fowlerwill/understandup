@@ -47,6 +47,9 @@ def _create_fixtures(
     return repo, dev, prs
 
 
+# ── Data helpers ────────────────────────────────────────────────────
+
+
 class TestGetRecentPrs:
     """Tests for _get_recent_prs helper."""
 
@@ -165,18 +168,54 @@ class TestGetDeveloperCardsData:
         assert cards == []
 
 
+# ── PR link builder ─────────────────────────────────────────────────
+
+
 class TestBuildPrLink:
     """Tests for _build_pr_link UI builder."""
 
-    def test_returns_row_with_title(self) -> None:
+    def test_returns_row_with_clickable_link(self) -> None:
         _repo, _dev, prs = _create_fixtures()
-        row = _build_pr_link(prs[0])
+        page = MagicMock(spec=ft.Page)
+        row = _build_pr_link(prs[0], page)
         assert isinstance(row, ft.Row)
-        # Should contain an icon and a text
         assert len(row.controls) == 2
-        text_control = row.controls[1]
-        assert isinstance(text_control, ft.Text)
-        assert "Fix bug #1" in (text_control.value or "")
+        # Second control should be a TextButton (clickable)
+        btn = row.controls[1]
+        assert isinstance(btn, ft.TextButton)
+
+    def test_link_text_contains_pr_title(self) -> None:
+        _repo, _dev, prs = _create_fixtures()
+        page = MagicMock(spec=ft.Page)
+        row = _build_pr_link(prs[0], page)
+        btn = row.controls[1]
+        assert isinstance(btn, ft.TextButton)
+        text = btn.content
+        assert isinstance(text, ft.Text)
+        assert "Fix bug #1" in (text.value or "")
+
+    def test_link_tooltip_is_github_url(self) -> None:
+        _repo, _dev, prs = _create_fixtures()
+        page = MagicMock(spec=ft.Page)
+        row = _build_pr_link(prs[0], page)
+        btn = row.controls[1]
+        assert isinstance(btn, ft.TextButton)
+        text = btn.content
+        assert isinstance(text, ft.Text)
+        assert text.tooltip == "https://github.com/org/repo/pull/1"
+
+    def test_clicking_link_launches_url(self) -> None:
+        _repo, _dev, prs = _create_fixtures()
+        page = MagicMock(spec=ft.Page)
+        row = _build_pr_link(prs[0], page)
+        btn = row.controls[1]
+        assert isinstance(btn, ft.TextButton)
+        # Simulate click
+        btn.on_click(MagicMock())
+        page.launch_url.assert_called_once_with("https://github.com/org/repo/pull/1")
+
+
+# ── Activity card builder ──────────────────────────────────────────
 
 
 class TestBuildActivityCard:
@@ -194,7 +233,6 @@ class TestBuildActivityCard:
         page = MagicMock(spec=ft.Page)
         data = {"developer": dev, "summary": "Done.", "prs": prs}
         card = _build_activity_card(data, page)
-        # Find the PR count text in the card
         container = card.content
         assert isinstance(container, ft.Container)
         col = container.content
@@ -204,6 +242,9 @@ class TestBuildActivityCard:
         count_text = header_row.controls[2]
         assert isinstance(count_text, ft.Text)
         assert "3 PRs" in (count_text.value or "")
+
+
+# ── Empty state ─────────────────────────────────────────────────────
 
 
 class TestBuildEmptyState:
@@ -222,6 +263,9 @@ class TestBuildEmptyState:
         assert any("No recent activity" in (v or "") for v in text_values)
 
 
+# ── Main view builder ──────────────────────────────────────────────
+
+
 class TestBuildDashboardView:
     """Tests for the main build_dashboard_view function."""
 
@@ -233,18 +277,24 @@ class TestBuildDashboardView:
     def test_has_refresh_button(self) -> None:
         page = MagicMock(spec=ft.Page)
         view = build_dashboard_view(page)
-        # The first control is a Row containing the title and refresh button
         header_row = view.controls[0]
         assert isinstance(header_row, ft.Row)
-        # Refresh button should be the last control in the header row
         refresh_btn = header_row.controls[-1]
         assert isinstance(refresh_btn, ft.Button)
+
+    def test_has_progress_bar(self) -> None:
+        page = MagicMock(spec=ft.Page)
+        view = build_dashboard_view(page)
+        # Layout: [header_row, status_text, progress_bar, divider, cards_column]
+        progress = view.controls[2]
+        assert isinstance(progress, ft.ProgressBar)
+        assert progress.visible is False
 
     def test_shows_empty_state_when_no_data(self) -> None:
         page = MagicMock(spec=ft.Page)
         view = build_dashboard_view(page)
-        # Cards column is the last control (index 3: title row, status, divider, cards)
-        cards_col = view.controls[3]
+        # Cards column is at index 4 now (header, status, progress, divider, cards)
+        cards_col = view.controls[4]
         assert isinstance(cards_col, ft.Column)
         assert len(cards_col.controls) == 1
         assert isinstance(cards_col.controls[0], ft.Container)
@@ -253,18 +303,25 @@ class TestBuildDashboardView:
         _create_fixtures(ai_summary="Great progress.", count=2)
         page = MagicMock(spec=ft.Page)
         view = build_dashboard_view(page)
-        cards_col = view.controls[3]
+        cards_col = view.controls[4]
         assert isinstance(cards_col, ft.Column)
-        # Should have one activity card (one developer)
         assert len(cards_col.controls) == 1
         assert isinstance(cards_col.controls[0], ft.Card)
+
+    def test_has_on_activate_hook(self) -> None:
+        page = MagicMock(spec=ft.Page)
+        view = build_dashboard_view(page)
+        assert hasattr(view, "on_activate")
+        assert callable(view.on_activate)  # type: ignore[attr-defined]
+
+
+# ── Refresh integration ─────────────────────────────────────────────
 
 
 class TestRefreshIntegration:
     """Tests for the refresh button's sync + summarize integration."""
 
     def test_lookback_hours_constant(self) -> None:
-        """Verify the lookback window constant is set correctly."""
         from understandup.views.dashboard_view import _LOOKBACK_HOURS
 
         assert _LOOKBACK_HOURS == 24

@@ -383,6 +383,58 @@ class TestSummarizeAll:
         assert result.total_errors == 1
         assert result.total_summarized == 0
 
+    @patch("understandup.summarizer._complete")
+    def test_on_progress_callback(self, mock_complete: MagicMock) -> None:
+        """on_progress is called with per-developer status messages."""
+        mock_complete.return_value = "Summary."
+
+        repo, alice, bob = _create_fixtures()
+        PullRequest.create(
+            repo=repo,
+            developer=alice,
+            github_id=1,
+            title="Alice PR",
+            body="",
+            merged_at=ONE_HOUR_AGO,
+            html_url="https://github.com/org/repo/pull/1",
+        )
+        PullRequest.create(
+            repo=repo,
+            developer=bob,
+            github_id=2,
+            title="Bob PR",
+            body="",
+            merged_at=ONE_HOUR_AGO,
+            html_url="https://github.com/org/repo/pull/2",
+        )
+
+        progress_messages: list[str] = []
+        summarize_all(on_progress=progress_messages.append)
+
+        assert len(progress_messages) == 2
+        assert "1/2" in progress_messages[0]
+        assert "2/2" in progress_messages[1]
+
+    @patch("understandup.summarizer._complete")
+    def test_on_progress_not_called_when_none(self, mock_complete: MagicMock) -> None:
+        """summarize_all works fine when on_progress is not provided."""
+        mock_complete.return_value = "Summary."
+
+        repo, alice, _bob = _create_fixtures()
+        PullRequest.create(
+            repo=repo,
+            developer=alice,
+            github_id=1,
+            title="PR",
+            body="",
+            merged_at=ONE_HOUR_AGO,
+            html_url="https://github.com/org/repo/pull/1",
+        )
+
+        # Should not raise — on_progress defaults to None
+        result = summarize_all()
+        assert result.total_summarized == 1
+
 
 class TestDataclasses:
     """Tests for dataclass defaults."""
